@@ -1,0 +1,102 @@
+// prisma/schema.prisma
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  password      String?
+  monthlyBudget    Int      @default(5000)
+  maxServices      Int      @default(2)
+  adFreeOnly       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  traktAccessToken  String?
+  traktRefreshToken String?
+  traktTokenExpiry  String?
+
+  subscriptions Subscription[]
+  watchlist     WatchlistItem[]
+  plan          RotationMonth[]
+  savings       SavingsSummary?
+}
+
+model Subscription {
+  id           String  @id @default(cuid())
+  userId       String
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  service      String
+  planTier     String  @default("STANDARD")
+  monthlyPrice Int
+  renewalDate  String?
+  status       String  @default("ACTIVE")
+
+  @@unique([userId, service])
+}
+
+model Title {
+  id             String  @id @default(cuid())
+  slug           String  @unique
+  name           String
+  type           String  @default("SHOW")
+  posterColor    String  @default("#1a1a2e")
+  description    String?
+  genres         String?
+
+  service        String
+  planTier       String  @default("STANDARD")
+  planTierNote   String?
+
+  status         String  @default("COMPLETE")
+  cadence        String  @default("BINGE_DROP")
+  season         Int?
+  premiereDate   String?
+  bingeReadyDate String?
+  leavingDate    String?
+
+  watchlist      WatchlistItem[]
+}
+
+model WatchlistItem {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  titleId  String
+  title    Title    @relation(fields: [titleId], references: [id])
+  priority String   @default("CAN_WAIT")
+  addedAt  DateTime @default(now())
+
+  @@unique([userId, titleId])
+}
+
+model RotationMonth {
+  id           String @id @default(cuid())
+  userId       String
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  yearMonth    Int
+  servicesJson String
+  titlesJson   String
+  totalCents   Int
+  actionJson   String @default("{\"cancel\":[],\"subscribe\":[]}")
+  savingsCents Int    @default(0)
+  note         String?
+
+  @@unique([userId, yearMonth])
+}
+
+model SavingsSummary {
+  id                    String @id @default(cuid())
+  userId                String @unique
+  user                  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentMonthlyCents   Int    @default(0)
+  optimizedMonthlyCents Int    @default(0)
+  lifetimeCents         Int    @default(0)
+}
