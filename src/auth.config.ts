@@ -10,11 +10,8 @@ export const authConfig = {
       const isLoggedIn = !!auth?.user;
       const { pathname } = nextUrl;
 
-      // Always public
+      // Static assets and NextAuth internals — always pass through
       if (
-        pathname === "/" ||
-        pathname.startsWith("/login") ||
-        pathname.startsWith("/signup") ||
         pathname.startsWith("/api/auth") ||
         pathname.startsWith("/_next") ||
         pathname.startsWith("/favicon")
@@ -22,6 +19,16 @@ export const authConfig = {
         return true;
       }
 
+      // Auth pages — redirect logged-in users to dashboard
+      if (pathname.startsWith("/login") || pathname.startsWith("/signup")) {
+        if (isLoggedIn) return Response.redirect(new URL("/dashboard", nextUrl));
+        return true;
+      }
+
+      // Landing page — always public
+      if (pathname === "/") return true;
+
+      // Everything else requires auth
       if (!isLoggedIn) {
         const loginUrl = new URL("/login", nextUrl);
         loginUrl.searchParams.set("callbackUrl", pathname);

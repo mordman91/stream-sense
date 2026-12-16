@@ -1,11 +1,9 @@
 "use client";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 export default function SignupPage() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,10 +28,8 @@ export default function SignupPage() {
       return;
     }
 
-    // Auto sign in after signup
-    await signIn("credentials", { email, password, redirect: false });
-    router.push("/onboarding");
-    router.refresh();
+    // Auto sign in and hard-redirect to onboarding so the session cookie is fully picked up
+    await signIn("credentials", { email, password, callbackUrl: "/onboarding" });
   }
 
   return (
